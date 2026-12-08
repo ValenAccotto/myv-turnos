@@ -1,0 +1,21 @@
+# Variables de entorno
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Dependencias y builds
+node_modules/
+dist/
+
+# Logs y temporales
+logs/
+*.log
+npm-debug.log*
+*.local
+*.tmp
+*.temp
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
