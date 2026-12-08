@@ -1,7 +1,0 @@
-
------- PARA DESPUES DE USUARIO; INICIAR SESION; ETC
-
-TESTS:
-Usuario --- PENDIENTE PARA CUANDO ESTE TODO (Validacion, login, token, ...) -- NO APLICADO (Pendiente para fase de autenticación)
-
-Toda la parte de usuario (Validacion, login, token -> bcrypt y jwtoken, etc) -- NO APLICADO (Pendiente para fase de autenticación)
