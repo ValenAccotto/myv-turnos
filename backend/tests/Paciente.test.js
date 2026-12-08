@@ -67,7 +67,7 @@ describe("Suite de Tests Completa para /api/pacientes", () => {
     test("201: Crear un paciente con todos los campos completos", async () => {
       const res = await request(app).post("/api/pacientes").send({
         nombre: "Mateo",
-        apellido: "Aronna",
+        apellido: "Suárez",
         dni: "40123456",
         fecha_nacimiento: "2000-05-15",
         telefono: "3511234567",
@@ -130,7 +130,7 @@ describe("Suite de Tests Completa para /api/pacientes", () => {
     test("400 Zod: Error si el nombre o apellido contienen caracteres numéricos/inválidos", async () => {
       const res = await request(app).post("/api/pacientes").send({
         nombre: "Mateo123",
-        apellido: "Aronna{}",
+        apellido: "Suárez{}",
         telefono: "3510000000",
       });
 
@@ -152,7 +152,7 @@ describe("Suite de Tests Completa para /api/pacientes", () => {
     test("400 o 409: Error al intentar registrar un DNI que ya existe en la BD", async () => {
       const res = await request(app).post("/api/pacientes").send({
         nombre: "Carlos",
-        apellido: "Aronna",
+        apellido: "Suárez",
         dni: "40123456", // Mismo DNI que el primer test
         telefono: "3511112222",
       });
@@ -208,7 +208,7 @@ describe("Suite de Tests Completa para /api/pacientes", () => {
     test("200: Actualizar correctamente el teléfono y domicilio de un paciente", async () => {
       const res = await request(app).put(`/api/pacientes/${pacienteId}`).send({
         nombre: "Mateo",
-        apellido: "Aronna",
+        apellido: "Suárez",
         dni: "40123456",
         telefono: "3519998877",
         domicilio: "Nuevas Heras 4321",
@@ -222,7 +222,7 @@ describe("Suite de Tests Completa para /api/pacientes", () => {
     test("400 Zod: Rechazar actualización con teléfono o formato inválido", async () => {
       const res = await request(app).put(`/api/pacientes/${pacienteId}`).send({
         nombre: "Mateo",
-        apellido: "Aronna",
+        apellido: "Suárez",
         telefono: "", // Teléfono vacío si es requerido
       });
 

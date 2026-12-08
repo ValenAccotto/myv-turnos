@@ -73,19 +73,28 @@ const getTransporter = () => {
  */
 const asegurarUsuarioPorDefecto = async () => {
   try {
+    const esProduccion = process.env.NODE_ENV === "production";
     const emailDefault =
       process.env.ADMIN_RECOVERY_EMAIL?.trim() ||
       process.env.EMAIL_USER?.trim() ||
       "admin@mvturnos.local";
     const defaultPassword =
-      process.env.ADMIN_DEFAULT_PASSWORD?.trim() || "Admin1234!";
-    const defaultPin = process.env.ADMIN_DEFAULT_PIN?.trim() || "1234";
+      process.env.ADMIN_DEFAULT_PASSWORD?.trim() ||
+      (esProduccion ? null : "Admin1234!");
+    const defaultPin =
+      process.env.ADMIN_DEFAULT_PIN?.trim() || (esProduccion ? null : "1234");
 
     const cantidad = await Usuario.count();
     if (cantidad === 0) {
+      if (!defaultPassword) {
+        console.warn(
+          "[AUTH] No hay usuarios creados y ADMIN_DEFAULT_PASSWORD no está definido en producción. Ejecutá `npm run db:seed` o configurá las variables de entorno.",
+        );
+        return;
+      }
       const salt = await bcrypt.genSalt(10);
       const hashPassword = await bcrypt.hash(defaultPassword, salt);
-      const hashPin = await bcrypt.hash(defaultPin, salt);
+      const hashPin = defaultPin ? await bcrypt.hash(defaultPin, salt) : null;
       await Usuario.create({
         nombre_usuario: "admin",
         contraseña: hashPassword,
@@ -109,13 +118,11 @@ const asegurarUsuarioPorDefecto = async () => {
             `[AUTH] Email asignado a usuario admin existente: ${emailDefault}`,
           );
         }
-        if (!adminExistente.pin) {
+        if (!adminExistente.pin && defaultPin) {
           const salt = await bcrypt.genSalt(10);
           adminExistente.pin = await bcrypt.hash(defaultPin, salt);
           huboCambios = true;
-          console.log(
-            `[AUTH] PIN por defecto asignado a usuario admin existente: ${defaultPin}`,
-          );
+          console.log("[AUTH] PIN por defecto inicializado para usuario admin.");
         }
         if (huboCambios) {
           await adminExistente.save();
@@ -429,14 +436,22 @@ export const validarPin = async (req, res) => {
       });
     }
 
-    // Si el usuario no cuenta aún con PIN configurado, inicializar con el PIN por defecto (1234)
+    // Si el usuario aún no tiene PIN configurado, inicializar únicamente si no es producción o viene de ENV
     if (!usuario.pin) {
-      const defaultPin = process.env.ADMIN_DEFAULT_PIN?.trim() || "1234";
+      const defaultPin =
+        process.env.ADMIN_DEFAULT_PIN?.trim() ||
+        (process.env.NODE_ENV === "production" ? null : "1234");
+      if (!defaultPin) {
+        return res.status(403).json({
+          status: "error",
+          mensaje: "El usuario no tiene un PIN configurado.",
+        });
+      }
       const salt = await bcrypt.genSalt(10);
       usuario.pin = await bcrypt.hash(defaultPin, salt);
       await usuario.save();
       console.log(
-        `[AUTH] PIN por defecto (${defaultPin}) generado para usuario '${usuario.nombre_usuario}'`,
+        `[AUTH] PIN inicializado para usuario '${usuario.nombre_usuario}'`,
       );
     }
 
@@ -716,10 +731,6 @@ export const solicitarRecuperacionPassword = async (req, res) => {
       await usuario.save();
     }
 
-    console.log(
-      `[AUTH] Código de recuperación generado para usuario '${usuario.nombre_usuario}' (ID: ${usuario.id_usuario}, destino: ${destinoEmail || "consola"}): [ ${pinRecuperacion} ]`,
-    );
-
     const transporter = getTransporter();
 
     // Fallback en desarrollo cuando EMAIL_USER o EMAIL_PASS no están definidos en .env
@@ -727,9 +738,11 @@ export const solicitarRecuperacionPassword = async (req, res) => {
       console.warn(
         `[AUTH] ⚠️ AVISO: EMAIL_USER / EMAIL_PASS (o correo destino) no están configurados en backend/.env.`,
       );
-      console.warn(
-        `[AUTH] ⚠️ Para pruebas en desarrollo, utilizá el PIN de 6 dígitos generado arriba: [ ${pinRecuperacion} ]`,
-      );
+      if (process.env.NODE_ENV !== "production") {
+        console.warn(
+          `[AUTH] ⚠️ Código de recuperación (solo visible en desarrollo): [ ${pinRecuperacion} ]`,
+        );
+      }
 
       return res.status(200).json({
         status: "success",
